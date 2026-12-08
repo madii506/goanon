@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>anon</title>
+<meta name="description" content="Make a private wallet, fund it through a route, trade perps and predictions from it.">
+<meta name="theme-color" content="#0b0910">
+<meta property="og:title" content="anon">
+<meta property="og:description" content="Trade from a private wallet.">
+<meta property="og:image" content="/assets/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/anon.css">
+<script src="/assets/js/config.js"></script>
+</head>
+<body class="app">
+<div class="grain" aria-hidden="true"></div>
+<div id="progress" aria-hidden="true"></div>
+<header id="nav">
+  <a class="mhome" href="/" aria-label="anon home"><span class="msym"></span>anon</a>
+  <nav class="links" aria-label="App sections">
+    <a class="home" href="/"><span class="hsym"></span>anon</a>
+    <a href="#wallets">Wallets</a>
+    <a href="#fund">Fund</a>
+    <a href="#swap">Swap</a>
+    <a href="#predict">Predict</a>
+    <a href="#perps">Perps</a>
+    <a href="#exit">Exit</a>
+  </nav>
+  <button id="menu" type="button" aria-label="Menu"><i></i></button>
+</header>
+
+<main>
+<section class="wrap apphead">
+  <div class="eye">anon · app</div>
+  <h1>Your <em style="font-style:normal;color:var(--lilac)">glass.</em></h1>
+  <p>Make a private wallet, fund it through a route, trade from it, leave the same way. Keys stay in this browser and every transaction is signed here.</p>
+</section>
+
+<div class="selbar"><div class="wrap">
+  <span class="lbl">Private wallet</span>
+  <select class="sel" id="selW" aria-label="Private wallet"></select>
+  <span class="bal"><span class="chip">SOL <b id="bSol">—</b></span><span class="chip">USDC <b id="bUsdc">—</b></span></span>
+  <button type="button" class="mini" id="bRef">Refresh ↻</button>
+</div></div>
+
+<!-- 01 wallets -->
+<section class="band" id="wallets">
+  <div class="wrap">
+    <div class="eye">01 — Wallets</div>
+    <h2>Private wallets <em>in this browser.</em></h2>
+    <p class="lede">Each one is a normal Solana keypair made on this device. Export the key before you clear site data, or the wallet is gone for good.</p>
+    <div class="row" style="margin-top:28px"><button type="button" class="btn pri mag" id="wNew"><span class="lab">New private wallet</span></button><button type="button" class="btn" id="wImpT">Import a key</button></div>
+    <div class="panel" id="wImp" hidden style="margin-top:18px">
+      <div class="field"><label for="wImpK">Private key (base58 or [64 numbers])</label><textarea class="inp" id="wImpK" spellcheck="false" autocomplete="off"></textarea></div>
+      <div class="row" style="margin-top:14px"><button type="button" class="btn sm" id="wImpGo">Import</button></div>
+      <div class="msg" id="wImpMsg"></div>
+    </div>
+    <div class="wcards" id="wCards"></div>
+  </div>
+</section>
+
+<!-- 02 fund -->
+<section class="band alt" id="fund">
+  <div class="wrap">
+    <div class="eye">02 — Fund through a route</div>
+    <h2>Fill the glass <em>without a trail.</em></h2>
+    <p class="lede">You send SOL to a one-time NEAR Intents address. A solver pays your private wallet from its own funds, so there's no transfer from you to it on chain.</p>
+    <div class="grid2">
+      <div class="panel">
+        <div class="field"><label for="fAmt">You send (SOL)</label><input class="inp" id="fAmt" inputmode="decimal" autocomplete="off" placeholder="e.g. 1"></div>
+        <div class="field"><span class="flabel">Arrives as</span><div class="seg" id="fTo" role="group" aria-label="Arrives as"><button type="button" class="on" data-v="SOL">SOL</button><button type="button" data-v="USDC">USDC</button></div></div>
+        <div class="field"><label for="fRef">Refunds go back to (your main wallet)</label><div class="inrow"><input class="inp" id="fRef" spellcheck="false" autocomplete="off" placeholder="Your main wallet address"></div></div>
+        <div class="field"><span class="flabel">Or connect it</span><div class="row" id="fExt"></div></div>
+        <div class="row" style="margin-top:20px"><button type="button" class="btn pri" id="fQuote">Get a quote</button></div>
+        <p class="hint">Use a round amount, and wait a while before you trade. Matching amounts and timing are how routes get paired.</p>
+      </div>
+      <div class="panel">
+        <div class="flabel">Route</div>
+        <div class="quote" id="fQ"><div><span>Waiting for an amount</span><b>—</b></div></div>
+        <div class="row" style="margin-top:18px"><button type="button" class="btn pri" id="fGo" hidden>Open this route</button></div>
+        <div id="fDep" hidden></div>
+        <div class="track" id="fTrack" hidden></div>
+        <div class="msg" id="fMsg"></div>
+      </div>
+    </div>
+    <div class="flabel" style="margin-top:34px">Routes from this browser</div>
+    <div class="routes" id="fRoutes"><div class="hint">None yet.</div></div>
+  </div>
+</section>
+
+<!-- 03 swap -->
+<section class="band" id="swap">
+  <div class="wrap">
+    <div class="eye">03 — Swap inside the glass</div>
+    <h2>SOL and USDC, <em>signed here.</em></h2>
+    <p class="lede">Swap inside your private wallet on Jupiter. Predictions and Phoenix collateral use USDC; every transaction needs a little SOL for fees.</p>
+    <div class="grid2">
+      <div class="panel">
+        <div class="field"><span class="flabel">Direction</span><div class="seg" id="sDir" role="group" aria-label="Direction"><button type="button" class="on" data-v="SOL-USDC">SOL → USDC</button><button type="button" data-v="USDC-SOL">USDC → SOL</button></div></div>
+        <div class="field"><label for="sAmt" id="sAmtL">Amount (SOL)</label><input class="inp" id="sAmt" inputmode="decimal" autocomplete="off" placeholder="e.g. 0.5"></div>
+        <div class="row" style="margin-top:20px"><button type="button" class="btn pri" id="sQuote">Get a quote</button></div>
+      </div>
+      <div class="panel">
+        <div class="flabel">Quote</div>
+        <div class="quote" id="sQ"><div><span>Waiting for an amount</span><b>—</b></div></div>
+        <div class="row" style="margin-top:18px"><button type="button" class="btn pri" id="sGo" hidden>Swap from this wallet</button></div>
+        <div class="msg" id="sMsg"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 predict -->
+<section class="band alt" id="predict">
+  <div class="wrap">
+    <div class="eye">04 — Predictions</div>
+    <h2>Buy YES or NO <em>from the glass.</em></h2>
+    <p class="lede">Markets from Polymarket and others through Jupiter, paid in USDC. Orders start at $5. Jupiter doesn't take prediction orders from the US, South Korea or Australia.</p>
+    <div class="tabs" id="pF" style="margin-top:26px" role="tablist" aria-label="Filter">
+      <button type="button" class="on" data-f="trending">Trending</button><button type="button" data-f="live">Live</button><button type="button" data-f="new">New</button>
+      <button type="button" data-c="crypto">Crypto</button><button type="button" data-c="politics">Politics</button><button type="button" data-c="sports">Sports</button><button type="button" data-c="economics">Economics</button><button type="button" data-c="tech">Tech</button>
+    </div>
+    <div class="grid2">
+      <div class="panel"><div class="elist" id="pEv"><div class="hint">Loading markets…</div></div></div>
+      <div class="panel" id="pBox">
+        <div class="flabel" id="pTitle">Pick an event</div>
+        <div class="mlist" id="pMk"></div>
+        <div class="field" style="margin-top:18px"><label for="pAmt">Spend (USDC, min 5)</label><input class="inp" id="pAmt" inputmode="decimal" autocomplete="off" placeholder="5"></div>
+        <div class="row" style="margin-top:16px"><button type="button" class="btn pri" id="pBuy" disabled>Pick a market and a side</button></div>
+        <div class="msg" id="pMsg"></div>
+      </div>
+    </div>
+    <div class="flabel" style="margin-top:34px">Positions of this wallet</div>
+    <div class="routes" id="pPos"><div class="hint">Pick a private wallet to see its positions.</div></div>
+  </div>
+</section>
+
+<!-- 05 perps -->
+<section class="band" id="perps">
+  <div class="wrap">
+    <div class="eye">05 — Perps on Phoenix</div>
+    <h2>Every Phoenix market, <em>live.</em></h2>
+    <p class="lede">Streamed from Phoenix's public feed. Pick a market for its chart and numbers, then trade it on Phoenix from your private wallet.</p>
+    <div class="bhead" style="margin-top:26px">
+      <div class="tabs" id="xT" role="tablist" aria-label="Asset class"><button type="button" class="on" data-c="all">All</button><button type="button" data-c="crypto">Crypto</button><button type="button" data-c="equities">Stocks</button><button type="button" data-c="commodities">Commodities</button><button type="button" data-c="fx">FX</button></div>
+      <input class="inp srch" id="xS" placeholder="Search markets" autocomplete="off" spellcheck="false" aria-label="Search markets">
+    </div>
+    <div class="grid2" style="align-items:start">
+      <div class="board" style="margin-top:0;max-height:640px;overflow:auto" id="xBoard" role="table" aria-label="Phoenix markets">
+        <div class="brow hd" role="row" style="grid-template-columns:minmax(0,1.4fr) 1fr .8fr .9fr"><span>Market</span><span>Mark</span><span>24h</span><span>Funding APR</span></div>
+        <div id="xRows"><div class="empty">Connecting to Phoenix…</div></div>
+      </div>
+      <div class="panel" id="xDet">
+        <div class="flabel" id="xSym">Pick a market</div>
+        <div class="bigpx" id="xPx">—</div>
+        <div class="tabs" id="xTf" style="margin-top:16px"><button type="button" data-tf="15m">15m</button><button type="button" class="on" data-tf="1h">1h</button><button type="button" data-tf="4h">4h</button><button type="button" data-tf="1d">1d</button></div>
+        <canvas class="chart" id="xChart" width="1000" height="560"></canvas>
+        <div class="stats"><div><span>24h</span><b id="xCh">—</b></div><div><span>Funding APR</span><b id="xF">—</b></div><div><span>Open interest</span><b id="xOi">—</b></div><div><span>24h volume</span><b id="xV">—</b></div><div><span>Max leverage</span><b id="xL">—</b></div><div><span>Taker fee</span><b id="xFee">—</b></div></div>
+        <div class="flabel" style="margin-top:24px">Trade it from your private wallet</div>
+        <ol class="steps3">
+          <li><span>Fund the private wallet with USDC through a <a href="#fund" class="u">route</a>, plus a little SOL for fees.</span></li>
+          <li><span>Export its key and import it into Phantom or Solflare as a new account.</span></li>
+          <li><span>Open Phoenix and connect that account. Phoenix sees a wallet with no history.</span></li>
+        </ol>
+        <div class="row" style="margin-top:16px"><a class="btn sm" href="https://phoenix.trade" target="_blank" rel="noopener noreferrer">Open Phoenix ↗</a><button type="button" class="btn sm" id="xEx">Export key</button></div>
+        <div class="msg" id="xMsg"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 exit -->
+<section class="band alt" id="exit">
+  <div class="wrap">
+    <div class="eye">06 — Leave the same way</div>
+    <h2>Route out <em>to any address.</em></h2>
+    <p class="lede">The private wallet pays a one-time NEAR Intents address and a solver pays your destination, so the chain shows no transfer between the two.</p>
+    <div class="grid2">
+      <div class="panel">
+        <div class="field"><label for="eAmt">Send (SOL)</label><div class="inrow"><input class="inp" id="eAmt" inputmode="decimal" autocomplete="off" placeholder="e.g. 0.5"><button type="button" class="mini" id="eMax">Max</button></div></div>
+        <div class="field"><label for="eTo">To address</label><input class="inp" id="eTo" spellcheck="false" autocomplete="off" placeholder="Any Solana address"></div>
+        <div class="row" style="margin-top:20px"><button type="button" class="btn pri" id="eQuote">Get a quote</button></div>
+        <p class="hint">Refunds, if the route fails, go back to this private wallet.</p>
+      </div>
+      <div class="panel">
+        <div class="flabel">Route</div>
+        <div class="quote" id="eQ"><div><span>Waiting for an amount</span><b>—</b></div></div>
+        <div class="row" style="margin-top:18px"><button type="button" class="btn pri" id="eGo" hidden>Send through the route</button></div>
+        <div class="track" id="eTrack" hidden></div>
+        <div class="msg" id="eMsg"></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="/assets/vendor/nacl.min.js"></script>
+<script src="/assets/js/core.js"></script>
+<script src="/assets/js/app.js"></script>
+</body>
+</html>
