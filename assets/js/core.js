@@ -360,7 +360,103 @@
   };
 
   /* ---------- shared page chrome ---------- */
+  /* ---------- page wipe: the two halves of the glass close and open ---------- */
+  A.wipe = () => {
+    if (A.reduce) return;
+    const w = document.createElement('div'); w.id = 'wipe'; w.setAttribute('aria-hidden', 'true'); w.innerHTML = '<i class="t"></i><i class="v"></i>';
+    document.body.appendChild(w);
+    let came = false; try { came = sessionStorage.getItem('anon:wipe') === '1'; sessionStorage.removeItem('anon:wipe'); } catch (e) {}
+    if (came) { w.className = 'cover'; requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('leave'))); setTimeout(() => (w.className = ''), 1000); }
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank') return;
+      const u = new URL(a.href, location.href);
+      if (u.origin !== location.origin || u.pathname === location.pathname) return;
+      e.preventDefault();
+      try { sessionStorage.setItem('anon:wipe', '1'); } catch (x) {}
+      w.className = 'enter';
+      setTimeout(() => { location.href = u.href; }, 540);
+    });
+    addEventListener('pageshow', (e) => { if (e.persisted) w.className = ''; });
+  };
+
+  /* ---------- the ledger under the glass: faint, churning, lit by your cursor ---------- */
+  A.ink = () => {
+    if (A.reduce) return;
+    const cv = document.createElement('canvas'); cv.id = 'ink'; cv.setAttribute('aria-hidden', 'true');
+    document.body.insertBefore(cv, document.body.firstChild);
+    const g = cv.getContext('2d'), base = document.createElement('canvas'), b = base.getContext('2d');
+    const AL = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+    const rc = () => AL[(Math.random() * AL.length) | 0];
+    let W = 0, H = 0, dpr = 1, cell = 22, cols = 0, rows = 0, grid = [], mx = -9999, my = -9999, sx = -9999, sy = -9999, last = 0, lastBase = 0;
+    const font = () => '500 ' + Math.round(cell * 0.6) + 'px GeistMono, ui-monospace, monospace';
+    const drawBase = () => {
+      b.clearRect(0, 0, W, H); b.font = font(); b.textAlign = 'center'; b.textBaseline = 'middle'; b.fillStyle = 'rgba(195,181,255,.05)';
+      for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) if (grid[c][r]) b.fillText(grid[c][r], c * cell + cell / 2, r * cell + cell / 2);
+    };
+    const size = () => {
+      dpr = Math.min(devicePixelRatio || 1, 1.5); W = cv.width = base.width = Math.round(innerWidth * dpr); H = cv.height = base.height = Math.round(innerHeight * dpr);
+      cell = (innerWidth < 720 ? 20 : 24) * dpr; cols = Math.ceil(W / cell); rows = Math.ceil(H / cell);
+      grid = []; for (let c = 0; c < cols; c++) { const col = []; for (let r = 0; r < rows; r++) col.push(Math.random() < 0.55 ? rc() : ''); grid.push(col); }
+      drawBase();
+    };
+    size(); addEventListener('resize', () => { clearTimeout(size.t); size.t = setTimeout(size, 200); });
+    if (!A.touch) addEventListener('mousemove', (e) => { mx = e.clientX * dpr; my = e.clientY * dpr; }, { passive: true });
+    const frame = (now) => {
+      requestAnimationFrame(frame);
+      if (document.hidden || now - last < 33) return; last = now;
+      if (now - lastBase > (A.touch ? 420 : 160)) {
+        lastBase = now;
+        for (let k = 0; k < cols * rows * 0.02; k++) { const c = (Math.random() * cols) | 0, r = (Math.random() * rows) | 0; grid[c][r] = Math.random() < 0.55 ? rc() : ''; }
+        drawBase();
+      }
+      g.clearRect(0, 0, W, H); g.drawImage(base, 0, 0);
+      if (mx < -999) return;
+      sx += (mx - sx) * 0.16; sy += (my - sy) * 0.16; if (sx < -999) { sx = mx; sy = my; }
+      const R = 190 * dpr, c0 = Math.max(0, Math.floor((sx - R) / cell)), c1 = Math.min(cols - 1, Math.ceil((sx + R) / cell)), r0 = Math.max(0, Math.floor((sy - R) / cell)), r1 = Math.min(rows - 1, Math.ceil((sy + R) / cell));
+      g.font = font(); g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) {
+        const x = c * cell + cell / 2, y = r * cell + cell / 2, d = Math.hypot(x - sx, y - sy); if (d > R) continue;
+        let ch = grid[c][r]; if (!ch) { if (Math.random() < 0.06) ch = rc(); else continue; }
+        if (Math.random() < 0.08) grid[c][r] = ch = rc();
+        const a = Math.pow(1 - d / R, 1.6);
+        g.fillStyle = 'rgba(205,195,255,' + (a * 0.55).toFixed(3) + ')'; g.fillText(ch, x, y);
+      }
+    };
+    requestAnimationFrame(frame);
+  };
+
+  /* ---------- headlines rise word by word, eyebrows decrypt, hairlines draw ---------- */
+  A.motion = () => {
+    A.$$('.band h2, .apphead h1').forEach((h) => {
+      let i = 0;
+      const walk = (node) => {
+        Array.from(node.childNodes).forEach((n) => {
+          if (n.nodeType === 3) {
+            const frag = document.createDocumentFragment();
+            n.textContent.split(/(\s+)/).forEach((part) => {
+              if (!part) return;
+              if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+              const o = document.createElement('span'); o.className = 'wd'; const inn = document.createElement('span'); inn.textContent = part; inn.style.setProperty('--i', i++); o.appendChild(inn); frag.appendChild(o);
+            });
+            n.replaceWith(frag);
+          } else if (n.nodeType === 1 && n.tagName !== 'BR') walk(n);
+        });
+      };
+      walk(h); h.classList.add('h2s');
+      if (!h.classList.contains('rv')) h.classList.add('rv');
+    });
+    if (!('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const el = e.target; io.unobserve(el);
+      if (el.classList.contains('eye')) A.decrypt(el, el.dataset.t || (el.dataset.t = el.textContent), 700);
+      if (el.classList.contains('band')) el.classList.add('seen');
+    }), { rootMargin: '0px 0px -12% 0px' });
+    A.$$('.eye, .band').forEach((el) => io.observe(el));
+  };
+
   A.chrome = () => {
+    A.motion(); A.ink(); A.wipe();
     // anti-scam strip: one bar, both states
     const strip = A.$('#strip');
     if (strip) {
