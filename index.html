@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en" class="loading">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>anon</title>
+<meta name="description" content="Privacy. Perps. Predictions. Trade from a private wallet. Built on Solana and Phoenix.">
+<meta name="theme-color" content="#0b0910">
+<meta property="og:title" content="anon">
+<meta property="og:description" content="Trade from a private wallet. Perps on Phoenix, predictions on Jupiter, from a fresh wallet no transfer links back to yours.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/assets/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="/assets/img/og.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/assets/img/icon-64.png" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/anon.css">
+<script src="/assets/js/config.js"></script>
+</head>
+<body>
+<div id="loader" aria-hidden="true">
+  <div class="door dl"></div><div class="door dr"></div>
+  <svg viewBox="182 182 636 636"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3b5ff"/><stop offset="1" stop-color="#6a52e6"/></linearGradient></defs>
+    <circle class="half" cx="500" cy="500" r="305"/>
+    <circle class="ring" cx="500" cy="500" r="292" transform="rotate(-90 500 500)"/>
+  </svg>
+</div>
+<div class="grain" aria-hidden="true"></div>
+<div id="progress" aria-hidden="true"></div>
+<div id="cur" aria-hidden="true"></div>
+
+<div id="strip" role="note"><span>No token yet. The address goes up <b>here</b> and in the pinned post on X at the same moment.</span><span class="sdim">Anything posted before that is not us.</span></div>
+
+<header id="nav">
+  <a class="mhome" href="/" aria-label="anon home"><span class="msym"></span>anon</a>
+  <nav class="links" aria-label="Sections">
+    <a class="home" href="#top"><span class="hsym"></span>anon</a>
+    <a href="#public">Public</a>
+    <a href="#glass">How it works</a>
+    <a href="#perps">Perps</a>
+    <a href="#predict">Predictions</a>
+    <a href="#wallet">Wallet</a>
+    <a href="#faq">FAQ</a>
+    <a class="app" href="#wallet" data-app="/app.html">Open app</a>
+  </nav>
+  <button id="menu" type="button" aria-label="Menu"><i></i></button>
+</header>
+
+<main>
+<!-- hero -->
+<section class="hero" id="top">
+  <div class="wrap split">
+    <div>
+      <h1 aria-label="Trade from a private wallet."><span class="w"><span style="--d:.05s">Trade</span></span> <span class="w"><span style="--d:.13s">from</span></span><br><span class="w"><span style="--d:.21s">a</span></span> <span class="w"><span style="--d:.29s" class="tint">private</span></span><br><span class="w"><span style="--d:.37s">wallet.</span></span></h1>
+      <p class="sub" id="heroSub">Perps on <b>Phoenix</b>. Predictions on <b>Jupiter</b>. All from a fresh wallet that no transfer on chain links back to yours.</p>
+      <div class="row">
+        <a class="btn pri mag" href="#wallet" data-app="/app.html"><span class="lab">Open anon</span><span class="ar">→</span></a>
+        <a class="btn mag" href="#glass"><span class="lab">How it works</span></a>
+      </div>
+      <div class="live" id="heroLive">
+        <span class="chip"><span class="dot" id="phxDot"></span><span id="phxState">Phoenix</span></span>
+        <span class="chip">SOL <b id="hSol">—</b></span>
+        <span class="chip">BTC <b id="hBtc">—</b></span>
+        <span class="chip"><b id="hMk">—</b> perps markets</span>
+      </div>
+    </div>
+    <div class="lens" id="lens" aria-label="A lens of one-way glass over the public ledger">
+      <canvas id="lensCv"></canvas>
+      <div class="lcap"><span>public ledger</span><span>you, through glass</span></div>
+    </div>
+  </div>
+  <a class="scrollcue" href="#public" aria-label="Scroll down"></a>
+</section>
+
+<!-- live tape -->
+<div class="tape" aria-label="Live prices on Phoenix"><div class="in" id="tape"></div></div>
+
+<!-- 01 public -->
+<section class="band" id="public">
+  <div class="wrap split">
+    <div>
+      <div class="eye rv">01 — Public by default</div>
+      <h2 class="rv" style="--d:.08s">Your wallet is a <em>public diary.</em></h2>
+      <p class="lede rv" style="--d:.16s">Every trade, bet and transfer you sign stays on chain for good, with your address on it. Anyone can open it, follow it, copy it or trade against it.</p>
+      <div class="toggle rv" style="--d:.24s" role="tablist" aria-label="Show">
+        <button type="button" class="on" data-mode="pub" role="tab" aria-selected="true">Your wallet today</button>
+        <button type="button" data-mode="anon" role="tab" aria-selected="false">With anon</button>
+      </div>
+      <ul class="facts rv" style="--d:.32s">
+        <li><span>01</span><div><b>One address ties it together.</b> Your exchange withdrawals, your longs, your bets, your swaps.</div></li>
+        <li><span>02</span><div><b>Copy-traders watch it.</b> A big position from a known wallet gets followed or faded in minutes.</div></li>
+        <li><span>03</span><div><b>It never forgets.</b> There's no delete on a public ledger.</div></li>
+      </ul>
+    </div>
+    <div class="diary rv s" id="diary" style="--d:.1s"><svg id="diarySvg" viewBox="0 0 600 508" role="img" aria-label="A wallet linked to every trade it made"></svg></div>
+  </div>
+</section>
+
+<!-- 02 the glass -->
+<section class="band alt" id="glass">
+  <div class="wrap">
+    <div class="eye rv">02 — The glass</div>
+    <h2 class="rv" style="--d:.08s">Put glass between <em>you and the chain.</em></h2>
+    <p class="lede rv" style="--d:.16s">anon makes you a fresh wallet, funds it so no transfer runs from you to it, and lets you trade from there. Four steps, every one signed by you.</p>
+    <div class="steps">
+      <div class="rail"><div class="flow rv s" id="flow"><span class="stepno" id="stepNo">STEP 01 / 04</span><svg id="flowSvg" viewBox="0 0 520 530" role="img" aria-label="How funds move"></svg></div></div>
+      <div class="slist" id="slist">
+        <div class="st on" data-s="0"><div class="k">Step 01</div><h3>Make a private wallet.</h3><p>A new Solana keypair is generated in your browser. The key never reaches a server. Export it any time and it works in Phantom or Solflare.</p></div>
+        <div class="st" data-s="1"><div class="k">Step 02</div><h3>Fund it through a route.</h3><p>You send SOL to a one-time <code>NEAR Intents</code> deposit address. A solver pays your private wallet from its own funds, so the chain shows no transfer from you to it.</p></div>
+        <div class="st" data-s="2"><div class="k">Step 03</div><h3>Trade from the glass.</h3><p>Open perps on Phoenix and buy predictions on Jupiter from the private wallet. Its history starts at zero.</p></div>
+        <div class="st" data-s="3"><div class="k">Step 04</div><h3>Leave the same way.</h3><p>Route funds back out to any address with the same kind of hop, or keep the wallet. It's yours either way.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 perps -->
+<section class="band" id="perps">
+  <div class="wrap">
+    <div class="eye rv">03 — Perps on Phoenix</div>
+    <div class="bhead">
+      <div>
+        <h2 class="rv" style="--d:.08s"><span id="mkCount">Perps</span> <span id="mkWord">on everything.</span> <em>Crypto, stocks, gold, oil.</em></h2>
+        <p class="lede rv" style="--d:.16s">Phoenix is a perpetual futures exchange on Solana. Funding settles every hour. Here are its markets right now, streamed live.</p>
+      </div>
+      <div class="tabs rv" style="--d:.2s" id="ptabs" role="tablist" aria-label="Asset class">
+        <button type="button" class="on" data-c="feat">Featured</button>
+        <button type="button" data-c="crypto">Crypto</button>
+        <button type="button" data-c="equities">Stocks</button>
+        <button type="button" data-c="commodities">Commodities</button>
+        <button type="button" data-c="fx">FX</button>
+      </div>
+    </div>
+    <div class="board rv" style="--d:.1s" id="board" role="table" aria-label="Phoenix markets">
+      <div class="brow hd" role="row"><span>Market</span><span>Mark</span><span>24h</span><span class="c-fund">Funding APR</span><span class="c-oi">Open interest</span><span class="c-lev">Max lev</span><span class="c-spark">24h</span></div>
+      <div id="bodyRows"><div class="empty">Connecting to Phoenix…</div></div>
+    </div>
+    <div class="bfoot rv"><span class="state"><span class="dot" id="phxDot2"></span><span id="phxState2">Connecting…</span></span><a class="btn sm mag" href="#perps" data-app="/app.html#perps"><span class="lab">Trade perps privately</span><span class="ar">→</span></a></div>
+  </div>
+</section>
+
+<!-- 04 predictions -->
+<section class="band alt" id="predict">
+  <div class="wrap">
+    <div class="eye rv">04 — Predictions</div>
+    <div class="bhead">
+      <div>
+        <h2 class="rv" style="--d:.08s">Call what happens next. <em>Leave your name out.</em></h2>
+        <p class="lede rv" style="--d:.16s">Prediction markets from Polymarket and others, through Jupiter. Buy YES or NO with USDC from your private wallet. Orders start at $5.</p>
+      </div>
+      <div class="pnav rv" style="--d:.2s"><button type="button" id="pPrev" aria-label="Previous">←</button><button type="button" id="pNext" aria-label="Next">→</button></div>
+    </div>
+    <div class="pred rv" style="--d:.1s"><div class="ptrack" id="ptrack"></div></div>
+    <div class="bfoot rv"><span class="state"><span class="dot" id="predDot"></span><span id="predState">Loading markets…</span></span><a class="btn sm mag" href="#predict" data-app="/app.html#predict"><span class="lab">Predict privately</span><span class="ar">→</span></a></div>
+  </div>
+</section>
+
+<!-- 05 wallet -->
+<section class="band" id="wallet">
+  <div class="wrap split">
+    <div>
+      <div class="eye rv">05 — Your private wallet</div>
+      <h2 class="rv" style="--d:.08s">Make one now. <em>It lives in this browser.</em></h2>
+      <p class="lede rv" style="--d:.16s">Press the button and your browser draws 32 random bytes, turns them into a Solana keypair and keeps it on this device. Nothing is sent anywhere. Export the key and it opens in any Solana wallet.</p>
+      <ul class="facts rv" style="--d:.24s">
+        <li><span>A</span><div><b>Made here.</b> Ed25519, the same curve every Solana wallet uses.</div></li>
+        <li><span>B</span><div><b>Kept here.</b> In this browser's storage, on this device only.</div></li>
+        <li><span>C</span><div><b>Yours to take.</b> Export the key before you clear site data.</div></li>
+      </ul>
+    </div>
+    <div class="maker rv s" style="--d:.1s" id="maker">
+      <div class="bytes" id="bytes" aria-hidden="true"></div>
+      <div class="addr"><div class="k" id="addrK">Your private wallet</div><div class="v wait" id="addrV">Not made yet.</div></div>
+      <div class="row">
+        <button type="button" class="btn pri mag" id="mkBtn"><span class="lab">Generate a private wallet</span></button>
+        <button type="button" class="btn" id="cpBtn" hidden>Copy address</button>
+        <button type="button" class="btn" id="exBtn" hidden>Export key</button>
+        <a class="btn" id="opBtn" href="#wallet" data-app="/app.html#wallets" hidden>Open in app →</a>
+      </div>
+      <div class="secret" id="secret" hidden><div>Anyone with this key controls the wallet. Tap to reveal.</div><div class="blur" id="secV"></div></div>
+      <div class="note" id="mkNote"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 what they see -->
+<section class="band alt" id="see">
+  <div class="wrap">
+    <div class="eye rv">06 — What they see</div>
+    <h2 class="rv" style="--d:.08s">They see a wallet. <em>Not you.</em></h2>
+    <div class="see" id="seeGrid">
+      <div class="h"></div><div class="h">Without anon</div><div class="h a">With anon</div>
+      <div class="q">Who funded it</div><div class="pub">Your main wallet, in one hop</div><div class="an" style="--d:0s"><i class="rd"></i><span>A solver, through NEAR Intents</span></div>
+      <div class="q">Its history</div><div class="pub">Every trade you've ever made</div><div class="an" style="--d:.25s"><i class="rd"></i><span>Starts at zero</span></div>
+      <div class="q">Your positions</div><div class="pub">Next to your .sol name and your PFP</div><div class="an" style="--d:.5s"><i class="rd"></i><span>Next to a fresh address</span></div>
+      <div class="q">Copy-traders</div><div class="pub">Follow you</div><div class="an" style="--d:.75s"><i class="rd"></i><span>Follow a stranger</span></div>
+      <div class="q">Who signs</div><div class="pub">You</div><div class="an" style="--d:1s"><i class="rd"></i><span>Still only you, in this browser</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 limits -->
+<section class="band" id="limits">
+  <div class="wrap">
+    <div class="eye rv">07 — Honest limits</div>
+    <h2 class="rv" style="--d:.08s">What glass <em>can't hide.</em></h2>
+    <p class="lede rv" style="--d:.16s">Privacy on a public chain is a practice, not a switch. Read these before you trade.</p>
+    <div class="limits">
+      <div class="lim rv" style="--d:0s"><div class="n">01</div><h3>Amounts and timing.</h3><p>Send 1.2345 SOL and have 1.23 land in a new wallet 20 seconds later, and a patient analyst can pair them. Use round amounts, and wait before you trade.</p></div>
+      <div class="lim rv" style="--d:.08s"><div class="n">02</div><h3>The route sees both ends.</h3><p>NEAR Intents' 1Click service knows the deposit and the recipient of a route. It doesn't write that pairing on chain.</p></div>
+      <div class="lim rv" style="--d:.16s"><div class="n">03</div><h3>Trades are still public.</h3><p>Every trade is on chain. It belongs to a wallet with no past, not to no wallet.</p></div>
+      <div class="lim rv" style="--d:.24s"><div class="n">04</div><h3>The key lives here.</h3><p>Clear this site's data without exporting and the wallet is gone. anon can't recover it, because anon never had it.</p></div>
+      <div class="lim rv" style="--d:.32s"><div class="n">05</div><h3>Venues keep their rules.</h3><p>Phoenix and Jupiter apply their own limits. Jupiter's prediction orders are closed to the US, South Korea and Australia.</p></div>
+      <div class="lim rv" style="--d:.4s"><div class="n">06</div><h3>No custody, no mixer.</h3><p>anon never holds funds and doesn't pool anyone's money. Every transaction is built in the open and signed in your browser.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 token -->
+<section class="band alt" id="token">
+  <div class="wrap token">
+    <div>
+      <div class="eye rv">08 — $ANON</div>
+      <h2 class="rv" style="--d:.08s" id="tokH">No token <em>yet.</em></h2>
+      <p class="lede rv" style="--d:.16s" id="tokP">The contract address will go up on this page and in the pinned post on X at the same moment. Anyone posting one before that isn't us.</p>
+      <div class="ca rv" style="--d:.24s" id="tokCa" hidden></div>
+    </div>
+    <div class="seal rv s" style="--d:.15s" id="seal"></div>
+  </div>
+</section>
+
+<!-- 09 faq -->
+<section class="band" id="faq">
+  <div class="wrap">
+    <div class="eye rv">09 — Questions</div>
+    <h2 class="rv" style="--d:.08s">The obvious <em>questions.</em></h2>
+    <div class="faq rv" style="--d:.12s">
+      <details><summary>Is anon a mixer?<i></i></summary><div class="a"><p>No. anon doesn't pool, hold or touch anyone's funds. It makes a wallet in your browser and funds it through NEAR Intents, a public cross-chain swap network, with a normal transaction you sign.</p></div></details>
+      <details><summary>What does it cost?<i></i></summary><div class="a"><p>anon adds no fee. A route costs what NEAR Intents quotes, and you see the exact amount that will arrive before you pay. Phoenix and Jupiter charge their own trading fees, and Solana charges network fees.</p></div></details>
+      <details><summary>Where is my key?<i></i></summary><div class="a"><p>In this browser's storage on this device, and nowhere else. Use Export to copy it into Phantom or Solflare, or into a password manager. Anyone with the key controls the wallet.</p></div></details>
+      <details><summary>Do I have to connect my main wallet?<i></i></summary><div class="a"><p>No. Connecting is only a shortcut to pay a route's deposit. You can send the exact amount to the one-time address from any wallet or exchange instead.</p></div></details>
+      <details><summary>How do I trade perps from the private wallet?<i></i></summary><div class="a"><p>Fund it with USDC through a route, export its key into Phantom or Solflare, and connect that account on Phoenix. Phoenix sees a fresh wallet with no history.</p></div></details>
+      <details><summary>Why Phoenix and Jupiter?<i></i></summary><div class="a"><p>Phoenix runs perps on Solana across crypto, stocks, commodities and FX, and publishes its market data openly. Jupiter brings prediction markets from Polymarket and others to Solana wallets, with USDC.</p></div></details>
+      <details><summary>Does this site track me?<i></i></summary><div class="a"><p>No cookies, no analytics. Market data and transactions go through this site's own server, so Jupiter, NEAR and the Solana node see our server rather than your IP. Phoenix's live price stream connects from your browser directly and carries no wallet data.</p></div></details>
+      <details><summary>Is this financial advice?<i></i></summary><div class="a"><p>No. Perps use leverage and can lose more than you expect. Prediction markets can go to zero. Only trade what you can afford to lose.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- close -->
+<section class="close" id="end">
+  <div class="big" id="bigSym"></div>
+  <h2 class="rv">Go <em>anon.</em></h2>
+  <div class="row rv" style="--d:.1s"><a class="btn pri mag" href="#wallet" data-app="/app.html"><span class="lab">Open anon</span><span class="ar">→</span></a><a class="btn mag" href="#top"><span class="lab">Back to top</span></a></div>
+  <p class="rv" style="--d:.2s">Privacy. Perps. Predictions. Built on Solana and Phoenix.</p>
+</section>
+</main>
+
+<script src="/assets/vendor/nacl.min.js"></script>
+<script src="/assets/js/core.js"></script>
+<script src="/assets/js/home.js"></script>
+</body>
+</html>
