@@ -484,7 +484,7 @@
         return '<div class="ln"><div class="lt"><span>' + A.esc(label) + '</span><b>' + (A.ok(p) ? p.toFixed(0) + '%' : '—') + '</b></div><div class="bar"><i data-w="' + (A.ok(p) ? Math.max(2, Math.min(100, p)) : 0) + '"></i></div></div>';
       }).join('');
       const close = md.closeTime ? 'closes ' + A.date(md.closeTime) : '';
-      const vol = A.ok(ev.volumeUsd) ? A.fmtBig(ev.volumeUsd / (ev.volumeUsd > 1e11 ? 1e6 : 1)) + ' vol' : '';
+      const vol = A.ok(+ev.volumeUsd) && +ev.volumeUsd > 0 ? A.fmtBig(+ev.volumeUsd / 1e6) + ' volume' : ''; // Jupiter reports micro-USD
       return '<article class="pcard"><div class="top">' + img + '<div><h3>' + A.esc(md.title || 'Market') + '</h3><div class="meta">' + A.esc(ev.category || '') + (close ? ' · ' + close : '') + '</div></div></div><div class="pm">' + lines + '</div><div class="go"><span>' + A.esc(vol) + '</span><a href="/app.html#predict">Predict →</a></div></article>';
     };
     const load = () => A.api('/api/predict?a=events&filter=trending&n=12').then((j) => {
