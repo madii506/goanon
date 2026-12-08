@@ -1,0 +1,510 @@
+/* anon — home page motion and live data */
+(function () {
+  'use strict';
+  const { $, $$ } = A;
+  const safe = (name, fn) => { try { fn(); } catch (e) { console.warn('[anon]', name, e); } };
+  const vis = (el, cb, opts) => {
+    if (!('IntersectionObserver' in window)) { cb(true); return; }
+    const io = new IntersectionObserver((es) => es.forEach((e) => cb(e.isIntersecting, e)), opts || { threshold: 0.01 });
+    io.observe(el);
+  };
+
+  /* ---------- symbols ---------- */
+  safe('symbols', () => {
+    $('.hsym').outerHTML = A.symbol();
+    $('.msym').outerHTML = A.symbol();
+    $('#cur').innerHTML = A.symbol();
+    $('#bigSym').innerHTML = A.symbol();
+    $('#seal').innerHTML = A.symbol() +
+      '<svg class="ringtxt" viewBox="0 0 300 300" aria-hidden="true"><defs><path id="rp" d="M150,150 m-128,0 a128,128 0 1,1 256,0 a128,128 0 1,1 -256,0"/></defs><text><textPath href="#rp">' +
+      (A.CONFIG.ca ? 'official · $anon · official · $anon · official · $anon · ' : 'no token yet · the address posts here first · ') + '</textPath></text></svg>';
+  });
+  A.chrome();
+
+  /* ---------- loader: draw the glass, open the doors ---------- */
+  const hero = $('.hero');
+  const startHero = () => { hero.classList.add('go'); };
+  safe('loader', () => {
+    const L = $('#loader');
+    const root = document.documentElement;
+    if (root.classList.contains('seen')) { root.classList.remove('loading'); L.classList.add('gone'); startHero(); return; }
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      L.classList.add('open'); root.classList.remove('loading');
+      setTimeout(startHero, 250);
+      setTimeout(() => L.classList.add('gone'), 1150);
+      try { sessionStorage.setItem('anon:seen', '1'); } catch (e) {}
+    };
+    requestAnimationFrame(() => L.classList.add('run'));
+    setTimeout(finish, 1500);
+    setTimeout(finish, 3500); // backstop
+    L.addEventListener('click', finish);
+  });
+
+  /* ---------- cursor lens ---------- */
+  safe('cursor', () => {
+    if (A.touch || A.reduce) return;
+    const c = $('#cur');
+    let x = -100, y = -100, tx = -100, ty = -100, on = false;
+    addEventListener('mousemove', (e) => { tx = e.clientX; ty = e.clientY; if (!on) { on = true; c.classList.add('on'); x = tx; y = ty; } }, { passive: true });
+    document.addEventListener('mouseleave', () => { on = false; c.classList.remove('on'); });
+    document.addEventListener('mouseover', (e) => c.classList.toggle('big', !!e.target.closest('a,button,summary,.pcard,.brow:not(.hd)')));
+    const tick = () => { x += (tx - x) * 0.2; y += (ty - y) * 0.2; c.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)'; requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+
+  /* ---------- hero lens: the public ledger through one-way glass ---------- */
+  safe('lens', () => {
+    const box = $('#lens'), cv = $('#lensCv'), g = cv.getContext('2d');
+    const AL = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+    let W = 0, H = 0, dpr = 1, cell = 14, cols = 0, rows = 0, grid = [], run = [], mx = 0, my = 0, smx = 0, smy = 0;
+    const rc = () => AL[(Math.random() * AL.length) | 0];
+    const size = () => {
+      const r = box.getBoundingClientRect();
+      dpr = Math.min(devicePixelRatio || 1, innerWidth < 720 ? 1.5 : 2);
+      W = Math.max(1, Math.round(r.width * dpr)); H = Math.max(1, Math.round(r.height * dpr));
+      cv.width = W; cv.height = H;
+      cell = Math.max(11, Math.round(r.width / 40)) * dpr;
+      cols = Math.ceil(W / cell); rows = Math.ceil(H / cell) + 1;
+      grid = []; run = [];
+      for (let c = 0; c < cols; c++) {
+        const col = []; for (let r2 = 0; r2 < rows; r2++) col.push(rc()); grid.push(col);
+        run.push({ y: Math.random() * rows * 1.5 - rows * 0.5, v: 0.16 + Math.random() * 0.38, len: 6 + ((Math.random() * 16) | 0) });
+      }
+    };
+    size();
+    addEventListener('resize', () => { clearTimeout(size.t); size.t = setTimeout(size, 150); });
+    box.addEventListener('mousemove', (e) => { const r = box.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - 0.5; my = (e.clientY - r.top) / r.height - 0.5; });
+    box.addEventListener('mouseleave', () => { mx = 0; my = 0; });
+    let t0 = performance.now(), last = 0, shown = true;
+    const draw = (now) => {
+      const t = now - t0;
+      smx += (mx - smx) * 0.06; smy += (my - smy) * 0.06;
+      g.clearRect(0, 0, W, H);
+      g.font = '500 ' + Math.round(cell * 0.78) + 'px GeistMono, ui-monospace, monospace';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      // churn + advance runners
+      for (let k = 0; k < cols * rows * 0.025; k++) grid[(Math.random() * cols) | 0][(Math.random() * rows) | 0] = rc();
+      for (const r of run) { r.y += r.v; if (r.y - r.len > rows) { r.y = -Math.random() * rows * 0.6; r.v = 0.16 + Math.random() * 0.38; r.len = 6 + ((Math.random() * 16) | 0); } }
+      const cx = W / 2 + smx * W * 0.03, cy = H / 2 + smy * H * 0.03, R = Math.min(W, H) * 0.4;
+      const th = -0.12 + Math.sin(t / 5200) * 0.22 + smx * 0.5; // the split line leans and breathes
+      const trails = (ink) => {
+        for (let c = 0; c < cols; c++) {
+          const r = run[c], x = c * cell + cell / 2;
+          const top = Math.max(0, Math.floor(r.y - r.len)), bot = Math.min(rows - 1, Math.floor(r.y));
+          for (let y = top; y <= bot; y++) {
+            const a = 1 - (r.y - y) / r.len;
+            if (a <= 0) continue;
+            if (ink) g.fillStyle = 'rgba(16,10,34,' + (0.18 + a * 0.62).toFixed(3) + ')';
+            else g.fillStyle = y === bot ? 'rgba(214,204,255,' + (0.95).toFixed(2) + ')' : 'rgba(140,124,214,' + (a * 0.55).toFixed(3) + ')';
+            g.fillText(grid[c][y], x, y * cell + cell / 2);
+          }
+        }
+      };
+      trails(false);
+      // tinted half: the glass you look through
+      g.save();
+      g.beginPath(); g.arc(cx, cy, R, th + Math.PI / 2, th + Math.PI * 1.5); g.closePath(); g.clip();
+      const gr = g.createLinearGradient(0, cy - R, 0, cy + R); gr.addColorStop(0, '#c3b5ff'); gr.addColorStop(1, '#6a52e6');
+      g.fillStyle = gr; g.fillRect(cx - R - 2, cy - R - 2, R * 2 + 4, R * 2 + 4);
+      trails(true);
+      // a soft sheen sliding across the glass
+      const sx = cx - R + ((t / 18) % (R * 3)) - R * 0.5;
+      const sh = g.createLinearGradient(sx - R * 0.3, 0, sx + R * 0.3, 0);
+      sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,.16)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = sh; g.fillRect(cx - R, cy - R, R * 2, R * 2);
+      g.restore();
+      // the void half: nothing gets out
+      g.save();
+      g.beginPath(); g.arc(cx, cy, R, th - Math.PI / 2, th + Math.PI / 2); g.closePath();
+      g.fillStyle = '#050408'; g.fill();
+      g.restore();
+      // ring
+      const rg = g.createLinearGradient(0, cy - R, 0, cy + R); rg.addColorStop(0, '#c3b5ff'); rg.addColorStop(1, '#6a52e6');
+      g.lineWidth = R * 0.085; g.strokeStyle = rg;
+      g.beginPath(); g.arc(cx, cy, R - g.lineWidth / 2 + 1, 0, Math.PI * 2); g.stroke();
+      // split line hairline
+      g.strokeStyle = 'rgba(195,181,255,.45)'; g.lineWidth = 1 * dpr;
+      g.beginPath(); g.moveTo(cx + Math.cos(th - Math.PI / 2) * R, cy + Math.sin(th - Math.PI / 2) * R); g.lineTo(cx + Math.cos(th + Math.PI / 2) * R, cy + Math.sin(th + Math.PI / 2) * R); g.stroke();
+    };
+    const loop = (now) => {
+      if (shown && !document.hidden && now - last > 41) { last = now; draw(now); }
+      requestAnimationFrame(loop);
+    };
+    if (A.reduce) { draw(performance.now()); addEventListener('resize', () => setTimeout(() => draw(performance.now()), 200)); }
+    else { vis(box, (v) => (shown = v)); requestAnimationFrame(loop); }
+  });
+
+  /* ---------- Phoenix live: chips, tape, board ---------- */
+  const FEAT = ['SOL', 'BTC', 'ETH', 'NVDA', 'TSLA', 'GOLD', 'SPY', 'HYPE'];
+  const TAPE = ['SOL', 'BTC', 'ETH', 'NVDA', 'TSLA', 'GOLD', 'SPY', 'HYPE', 'AAPL', 'WTIOIL', 'JUP', 'SILVER', 'COIN', 'AMD', 'EURUSD', 'MSFT', 'QQQ', 'XRP'];
+  const flash = (el, dir) => { if (!el || !dir) return; el.classList.remove('fu', 'fd'); void el.offsetWidth; el.classList.add(dir > 0 ? 'fu' : 'fd'); clearTimeout(el._f); el._f = setTimeout(() => el.classList.remove('fu', 'fd'), 900); };
+  const cls = (m) => { const c = m && m.metadata && m.metadata.assetClass; return c || 'fx'; };
+
+  safe('phoenix', () => {
+    const dot1 = $('#phxDot'), st1 = $('#phxState'), dot2 = $('#phxDot2'), st2 = $('#phxState2');
+    let lastMsg = 0;
+    const setState = () => {
+      const s = A.phx.status;
+      const live = s === 'live' && Date.now() - lastMsg < 15000;
+      [dot1, dot2].forEach((d) => { d.className = 'dot ' + (live ? 'live' : s === 'offline' ? 'off' : ''); });
+      st1.textContent = live ? 'Phoenix live' : s === 'offline' ? 'Phoenix offline' : 'Phoenix';
+      st2.textContent = live ? 'Live from Phoenix · ' + Object.keys(A.phx.data).length + ' markets streaming' : s === 'offline' ? 'Phoenix stream offline — retrying' : 'Connecting to Phoenix…';
+    };
+    setInterval(setState, 2000);
+    // tape
+    const tape = $('#tape');
+    const tapeItem = (s) => '<span class="it" data-s="' + s + '"><i class="tl"></i><b>' + s + '</b><span class="px">—</span><span class="ch">—</span></span>';
+    tape.innerHTML = TAPE.map(tapeItem).join('') + TAPE.map(tapeItem).join('');
+    let tapeT = 0;
+    const paintTape = () => {
+      $$('.it', tape).forEach((it) => {
+        const s = A.phx.data[it.dataset.s]; if (!s) return;
+        const px = it.querySelector('.px'), ch = it.querySelector('.ch');
+        const nv = A.fmtPx(s.markPrice);
+        if (px.textContent !== nv) { flash(px, s._prev != null ? s.markPrice - s._prev : 0); px.textContent = nv; }
+        const c = A.phx.change(s); ch.textContent = A.fmtPct(c); ch.className = 'ch ' + (c > 0 ? 'up' : c < 0 ? 'down' : '');
+      });
+    };
+    A.phx.on((list) => {
+      if (list) lastMsg = Date.now();
+      setState();
+      const sol = A.phx.data.SOL, btc = A.phx.data.BTC;
+      if (sol) { const e = $('#hSol'); const v = '$' + A.fmtPx(sol.markPrice); if (e.textContent !== v) { flash(e, sol._prev != null ? sol.markPrice - sol._prev : 0); e.textContent = v; } }
+      if (btc) { const e = $('#hBtc'); const v = '$' + A.fmtPx(btc.markPrice); if (e.textContent !== v) { flash(e, btc._prev != null ? btc.markPrice - btc._prev : 0); e.textContent = v; } }
+      const now = Date.now(); if (now - tapeT > 900) { tapeT = now; paintTape(); }
+    });
+    A.phx.open();
+    A.phx.markets().then((list) => {
+      A.count($('#hMk'), list.length, (v) => String(Math.round(v)));
+      const mc = $('#mkCount'); mc.dataset.v = 0; A.count(mc, list.length, (v) => String(Math.round(v)), 1400); $('#mkWord').textContent = 'markets.';
+      $$('.it', tape).forEach((it) => { const m = A.phx.meta[it.dataset.s]; if (m && m.metadata && m.metadata.logoUri) it.querySelector('.tl').outerHTML = '<img alt="" loading="lazy" src="' + A.img(m.metadata.logoUri) + '">'; });
+      board.render();
+    }).catch(() => { $('#hMk').textContent = '—'; $('#bodyRows').innerHTML = '<div class="empty">Phoenix markets did not load. <button type="button" class="sbtn" id="retryMk">Retry ↻</button></div>'; const b = $('#retryMk'); if (b) b.onclick = () => location.reload(); });
+  });
+
+  /* board */
+  const sparks = {};
+  const board = {
+    cat: 'feat',
+    pick() {
+      const ms = Object.values(A.phx.meta);
+      if (!ms.length) return [];
+      if (this.cat === 'feat') return FEAT.filter((s) => A.phx.meta[s]);
+      const vol = (s) => (A.phx.data[s] ? A.phx.data[s].dayVolumeUsd || 0 : 0);
+      return ms.filter((m) => cls(m) === this.cat).map((m) => m.symbol).sort((a, b) => vol(b) - vol(a)).slice(0, 10);
+    },
+    render() {
+      const syms = this.pick();
+      const body = $('#bodyRows');
+      if (!syms.length) { body.innerHTML = '<div class="empty">' + (Object.keys(A.phx.meta).length ? 'No markets in this class right now.' : 'Connecting to Phoenix…') + '</div>'; return; }
+      body.innerHTML = syms.map((s) => {
+        const m = A.phx.meta[s];
+        const name = (m.metadata && m.metadata.name) || s;
+        const logo = m.metadata && m.metadata.logoUri ? '<img alt="" loading="lazy" src="' + A.img(m.metadata.logoUri) + '">' : '<span class="ph"></span>';
+        const lev = A.phx.maxLev(s);
+        return '<div class="brow" role="row" data-s="' + A.esc(s) + '"><span class="sym">' + logo + '<span><b>' + A.esc(s) + '</b><small>' + A.esc(name) + '</small></span></span><span class="px">—</span><span class="chg">—</span><span class="c-fund fund">—</span><span class="c-oi oi">—</span><span class="c-lev">' + (lev ? lev + '×' : '—') + '</span><span class="c-spark"><canvas width="220" height="68"></canvas></span></div>';
+      }).join('');
+      this.paint(true);
+      syms.forEach((s) => this.spark(s));
+    },
+    paint(first) {
+      $$('#bodyRows .brow').forEach((row) => {
+        const s = A.phx.data[row.dataset.s]; if (!s) return;
+        const px = row.querySelector('.px'), nv = A.fmtPx(s.markPrice);
+        if (px.textContent !== nv) { if (!first) flash(px, s._prev != null ? s.markPrice - s._prev : 0); px.textContent = nv; }
+        const c = A.phx.change(s), ch = row.querySelector('.chg'); ch.textContent = A.fmtPct(c); ch.className = 'chg ' + (c > 0 ? 'up' : c < 0 ? 'down' : '');
+        const f = s.annualizedFundingRate; const fe = row.querySelector('.fund'); fe.textContent = A.ok(f) ? (f > 0 ? '+' : '') + f.toFixed(1) + '%' : '—'; fe.className = 'c-fund fund ' + (f > 0 ? 'up' : f < 0 ? 'down' : '');
+        row.querySelector('.oi').textContent = A.fmtBig(s.openInterest * s.markPrice);
+      });
+    },
+    async spark(s) {
+      try {
+        if (!sparks[s]) sparks[s] = A.api('/api/phoenix?a=candles&s=' + encodeURIComponent(s));
+        const cs = await sparks[s];
+        const row = $('#bodyRows .brow[data-s="' + s + '"]'); if (!row) return;
+        const cv = row.querySelector('canvas'); const g = cv.getContext('2d');
+        const ys = cs.map((c) => c.close).filter(A.ok); if (ys.length < 2) return;
+        const mn = Math.min(...ys), mx = Math.max(...ys), W = cv.width, H = cv.height;
+        const up = ys[ys.length - 1] >= ys[0];
+        const pts = ys.map((v, i) => [ (i / (ys.length - 1)) * (W - 4) + 2, H - 4 - ((v - mn) / (mx - mn || 1)) * (H - 8) ]);
+        let p = 0; const t0 = performance.now();
+        const step = (now) => {
+          p = A.reduce ? 1 : Math.min(1, (now - t0) / 900);
+          g.clearRect(0, 0, W, H);
+          const n = Math.max(2, Math.ceil(pts.length * p));
+          g.beginPath(); pts.slice(0, n).forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
+          g.strokeStyle = up ? '#7fe3bd' : '#ff8ea4'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.stroke();
+          g.lineTo(pts[n - 1][0], H); g.lineTo(pts[0][0], H); g.closePath();
+          g.fillStyle = up ? 'rgba(127,227,189,.09)' : 'rgba(255,142,164,.09)'; g.fill();
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      } catch (e) { delete sparks[s]; }
+    },
+  };
+  safe('board', () => {
+    let bt = 0;
+    A.phx.on((list) => { if (!list) return; const n = Date.now(); if (n - bt > 1000) { bt = n; if (!$('#bodyRows .brow') && Object.keys(A.phx.meta).length) board.render(); else board.paint(); } });
+    $('#ptabs').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      $$('#ptabs button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+      board.cat = b.dataset.c; board.render();
+    });
+  });
+
+  /* ---------- 01 the diary ---------- */
+  safe('diary', () => {
+    const svg = $('#diarySvg'), NS = 'http://www.w3.org/2000/svg';
+    const S = [
+      { t: 'your .sol name', k: 'id', a: -150 },
+      { t: 'exchange withdrawal', k: 'id', a: -95 },
+      { t: 'long SOL on Phoenix', k: 'tr', a: -30 },
+      { t: 'short NVDA', k: 'tr', a: 20 },
+      { t: 'YES on a market', k: 'tr', a: 70 },
+      { t: 'a swap', k: 'tr', a: 125 },
+      { t: 'NFT mint', k: 'id', a: 175 },
+    ];
+    const P = {
+      pub: { you: [300, 254], fresh: [300, 254], route: [300, 254], solver: [300, 254] },
+      anon: { you: [120, 254], fresh: [470, 254], route: [298, 108], solver: [470, 92] },
+    };
+    const sat = (mode, i) => {
+      const s = S[i];
+      if (mode === 'pub') { const r = 190, a = (s.a * Math.PI) / 180; return [300 + Math.cos(a) * r * 1.02, 254 + Math.sin(a) * r * 0.92]; }
+      const left = S.filter((x) => x.k === 'id'), right = S.filter((x) => x.k === 'tr');
+      if (s.k === 'id') { const j = left.indexOf(s); return [92 + (j === 1 ? -30 : 0), 380 + j * 42 - 30]; }
+      const j = right.indexOf(s); return [476 + (j % 2 ? 40 : -20), 300 + j * 46];
+    };
+    const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); (p || svg).appendChild(e); return e; };
+    svg.innerHTML = '<defs><linearGradient id="gpane" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c3b5ff" stop-opacity=".02"/><stop offset=".5" stop-color="#c3b5ff" stop-opacity=".16"/><stop offset="1" stop-color="#6a52e6" stop-opacity=".04"/></linearGradient></defs>';
+    const pane = el('rect', { class: 'glass', x: 290, y: 10, width: 18, height: 488, rx: 9, opacity: 0 });
+    const links = S.map(() => el('line', { class: 'lk' }));
+    const lRoute = el('line', { class: 'lk hot', opacity: 0 }), lSolver = el('line', { class: 'lk hot', opacity: 0 });
+    const cut = el('g', { opacity: 0 });
+    el('line', { x1: 260, y1: 268, x2: 340, y2: 268, stroke: '#ff8ea4', 'stroke-width': 1.6, 'stroke-dasharray': '4 5' }, cut);
+    const ct = el('text', { x: 300, y: 292, 'text-anchor': 'middle', fill: '#ff8ea4', style: 'font:500 11px GeistMono,monospace;letter-spacing:.08em' }, cut); ct.textContent = 'NO TRANSFER';
+    const nodes = S.map((s) => { const g = el('g', { class: 'nd' }); const t = el('text', { 'text-anchor': 'middle', dy: 4 }, g); t.textContent = s.t; const w = t.getComputedTextLength ? 0 : 0; el('circle', { r: 4.5, cy: -16 }, g); return g; });
+    const mk = (label, sub, cls) => { const g = el('g', { class: 'core ' + (cls || '') }); el('circle', { r: 40 }, g); const t = el('text', { 'text-anchor': 'middle', dy: sub ? -2 : 5 }, g); t.textContent = label; if (sub) { const s2 = el('text', { 'text-anchor': 'middle', dy: 14, style: 'font:500 10px GeistMono,monospace;fill:#a49dbf' }, g); s2.textContent = sub; } return g; };
+    const route = mk('route', 'NEAR', ''); const solver = mk('solver', '', ''); const fresh = mk('private', 'wallet', ''); const you = mk('you', '', '');
+    [route, solver, fresh].forEach((g) => g.setAttribute('opacity', 0));
+    route.querySelector('circle').setAttribute('r', 30); solver.querySelector('circle').setAttribute('r', 26);
+    let cur = { mode: 'pub', k: 0 }; // k: 0 = public layout, 1 = anon layout
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const lp = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+    let drawIn = 0;
+    const paint = (k) => {
+      const Y = lp(P.pub.you, P.anon.you, k), F = lp(P.pub.fresh, P.anon.fresh, k), R = lp(P.pub.route, P.anon.route, k), SV = lp(P.pub.solver, P.anon.solver, k);
+      you.setAttribute('transform', 'translate(' + Y + ')'); fresh.setAttribute('transform', 'translate(' + F + ')');
+      route.setAttribute('transform', 'translate(' + R + ')'); solver.setAttribute('transform', 'translate(' + SV + ')');
+      fresh.setAttribute('opacity', k); route.setAttribute('opacity', k); solver.setAttribute('opacity', k);
+      pane.setAttribute('opacity', k); cut.setAttribute('opacity', k);
+      S.forEach((s, i) => {
+        const p = lp(sat('pub', i), sat('anon', i), k);
+        nodes[i].setAttribute('transform', 'translate(' + p + ')');
+        const from = s.k === 'tr' ? lp(P.pub.you, P.anon.fresh, k) : Y;
+        const L = links[i];
+        const x2 = lerp(from[0], p[0], drawIn), y2 = lerp(from[1], p[1] - 16, drawIn);
+        L.setAttribute('x1', from[0]); L.setAttribute('y1', from[1]); L.setAttribute('x2', x2); L.setAttribute('y2', y2);
+        L.setAttribute('class', 'lk' + (k < 0.5 ? ' hot' : s.k === 'tr' ? ' hot' : ''));
+      });
+      lRoute.setAttribute('x1', Y[0]); lRoute.setAttribute('y1', Y[1]); lRoute.setAttribute('x2', R[0]); lRoute.setAttribute('y2', R[1]); lRoute.setAttribute('opacity', k);
+      lSolver.setAttribute('x1', SV[0]); lSolver.setAttribute('y1', SV[1]); lSolver.setAttribute('x2', F[0]); lSolver.setAttribute('y2', F[1]); lSolver.setAttribute('opacity', k);
+    };
+    paint(0);
+    const tween = (to) => {
+      const from = cur.k, t0 = performance.now(), d = A.reduce ? 1 : 950;
+      const st = (now) => { const p = Math.min(1, (now - t0) / d); const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; cur.k = from + (to - from) * e; paint(cur.k); if (p < 1) requestAnimationFrame(st); };
+      requestAnimationFrame(st);
+    };
+    const btns = $$('.toggle button');
+    let auto = true, timer = null, inView = false;
+    const set = (mode) => {
+      cur.mode = mode; btns.forEach((b) => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      tween(mode === 'anon' ? 1 : 0);
+    };
+    btns.forEach((b) => b.addEventListener('click', () => { auto = false; set(b.dataset.mode); }));
+    vis($('#diary'), (v) => {
+      inView = v;
+      if (v && drawIn === 0) { const t0 = performance.now(); const st = (now) => { drawIn = A.reduce ? 1 : Math.min(1, (now - t0) / 1300); paint(cur.k); if (drawIn < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
+      clearInterval(timer);
+      if (v && auto && !A.reduce) timer = setInterval(() => { if (auto && inView && !document.hidden) set(cur.mode === 'pub' ? 'anon' : 'pub'); }, 4200);
+    }, { threshold: 0.35 });
+  });
+
+  /* ---------- 02 the glass: scroll-driven flow ---------- */
+  safe('flow', () => {
+    const svg = $('#flowSvg'), NS = 'http://www.w3.org/2000/svg';
+    const N = { you: [112, 96, 'You', 'MAIN WALLET'], route: [408, 96, 'Route', 'NEAR INTENTS'], priv: [260, 268, 'Private', 'IN THIS BROWSER'], phx: [112, 440, 'Phoenix', 'PERPS'], jup: [408, 440, 'Jupiter', 'PREDICTIONS'] };
+    const paths = {
+      dep: 'M180 96 L340 96', pay: 'M408 130 C 408 200, 330 240, 300 250', t1: 'M228 300 C 190 340, 140 370, 124 404', t2: 'M292 300 C 330 340, 380 370, 396 404',
+      out: 'M300 236 C 360 190, 420 170, 420 130',
+    };
+    let h = '';
+    for (const k in paths) h += '<path class="p" id="fp-' + k + '" d="' + paths[k] + '"/>';
+    h += '<line class="cut" id="fcut" x1="150" y1="132" x2="226" y2="230"/><text class="ctext" id="fctext" x="120" y="196" transform="rotate(52 150 190)">NO TRANSFER</text>';
+    for (const k in N) { const [x, y, t, s] = N[k]; h += '<g class="n" id="fn-' + k + '" transform="translate(' + x + ',' + y + ')"><rect x="-74" y="-34" width="148" height="68" rx="20"/><text text-anchor="middle" y="-1">' + t + '</text><text class="t2" text-anchor="middle" y="17">' + s + '</text></g>'; }
+    h += '<g id="fpk"></g>';
+    svg.innerHTML = h;
+    const STEPS = [
+      { nodes: ['priv'], paths: [], cut: false },
+      { nodes: ['you', 'route', 'priv'], paths: ['dep', 'pay'], cut: true },
+      { nodes: ['priv', 'phx', 'jup'], paths: ['t1', 't2'], cut: true },
+      { nodes: ['priv', 'route'], paths: ['out'], cut: true },
+    ];
+    let step = -1;
+    const pk = $('#fpk');
+    const set = (i) => {
+      if (i === step) return; step = i;
+      const S = STEPS[i];
+      $$('.n', svg).forEach((n) => n.classList.toggle('act', S.nodes.includes(n.id.slice(3))));
+      $$('.p', svg).forEach((p) => p.classList.toggle('act', S.paths.includes(p.id.slice(3))));
+      $('#fcut').classList.toggle('on', S.cut); $('#fctext').classList.toggle('on', S.cut);
+      $$('#slist .st').forEach((s) => s.classList.toggle('on', +s.dataset.s === i));
+      $('#stepNo').textContent = 'STEP 0' + (i + 1) + ' / 04';
+      pk.innerHTML = '';
+      S.paths.forEach((k) => { for (let j = 0; j < 3; j++) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', 4.5); c.setAttribute('class', 'pk'); c.dataset.p = k; c.dataset.o = j / 3; pk.appendChild(c); } });
+    };
+    set(0);
+    // particles ride the active paths
+    let running = false;
+    const anim = (now) => {
+      if (!running) return;
+      $$('circle', pk).forEach((c) => {
+        const p = $('#fp-' + c.dataset.p); if (!p) return;
+        const L = p.getTotalLength(); const u = ((now / 1600 + +c.dataset.o) % 1);
+        const q = p.getPointAtLength(u * L); c.setAttribute('cx', q.x); c.setAttribute('cy', q.y); c.setAttribute('opacity', Math.sin(u * Math.PI).toFixed(2));
+      });
+      requestAnimationFrame(anim);
+    };
+    vis($('#flow'), (v) => { if (v && !running && !A.reduce) { running = true; requestAnimationFrame(anim); } else if (!v) running = false; });
+    // which step is in the middle of the screen
+    const sts = $$('#slist .st');
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) set(+e.target.dataset.s); }), { rootMargin: '-48% 0px -48% 0px' });
+    sts.forEach((s) => io.observe(s));
+    sts.forEach((s) => s.addEventListener('click', () => set(+s.dataset.s)));
+  });
+
+  /* ---------- 04 predictions ---------- */
+  safe('predict', () => {
+    const track = $('#ptrack'), dot = $('#predDot'), st = $('#predState');
+    track.innerHTML = Array.from({ length: 4 }, () => '<div class="pcard skel" aria-hidden="true"></div>').join('');
+    const pct = (m) => (m && m.pricing && A.ok(m.pricing.buyYesPriceUsd) ? m.pricing.buyYesPriceUsd / 1e4 : null);
+    const card = (ev) => {
+      const md = ev.metadata || {};
+      const open = (ev.markets || []).filter((m) => m.status === 'open' && m.pricing);
+      open.sort((a, b) => (b.pricing.volume || 0) - (a.pricing.volume || 0));
+      const top = open.slice(0, 2);
+      if (!top.length) return '';
+      const img = md.imageUrl ? '<img alt="" loading="lazy" src="' + A.img(md.imageUrl) + '">' : '<span class="ph"></span>';
+      const lines = top.map((m) => {
+        const p = pct(m);
+        const label = top.length === 1 && open.length === 1 ? 'Yes' : m.title || 'Yes';
+        return '<div class="ln"><div class="lt"><span>' + A.esc(label) + '</span><b>' + (A.ok(p) ? p.toFixed(0) + '%' : '—') + '</b></div><div class="bar"><i data-w="' + (A.ok(p) ? Math.max(2, Math.min(100, p)) : 0) + '"></i></div></div>';
+      }).join('');
+      const close = md.closeTime ? 'closes ' + A.date(md.closeTime) : '';
+      const vol = A.ok(ev.volumeUsd) ? A.fmtBig(ev.volumeUsd / (ev.volumeUsd > 1e11 ? 1e6 : 1)) + ' vol' : '';
+      return '<article class="pcard"><div class="top">' + img + '<div><h3>' + A.esc(md.title || 'Market') + '</h3><div class="meta">' + A.esc(ev.category || '') + (close ? ' · ' + close : '') + '</div></div></div><div class="pm">' + lines + '</div><div class="go"><span>' + A.esc(vol) + '</span><a href="#wallet" data-app="/app.html#predict">Predict →</a></div></article>';
+    };
+    const load = () => A.api('/api/predict?a=events&filter=trending&n=12').then((j) => {
+      const evs = (j.data || []).filter((e) => e && e.metadata);
+      const html = evs.map(card).filter(Boolean).join('');
+      if (!html) throw new Error('No open markets right now');
+      track.innerHTML = html;
+      dot.className = 'dot live'; st.textContent = 'Live from Jupiter · ' + evs.length + ' trending events';
+      vis(track, (v) => { if (v) $$('.bar i', track).forEach((b, i) => setTimeout(() => (b.style.width = b.dataset.w + '%'), 120 + i * 60)); }, { threshold: 0.2 });
+    }).catch((e) => {
+      dot.className = 'dot off'; st.textContent = 'Jupiter markets did not load';
+      track.innerHTML = '<div class="empty">The prediction feed didn\'t answer. <button type="button" class="sbtn" id="pRetry">Retry ↻</button></div>';
+      $('#pRetry').onclick = () => { track.innerHTML = ''; load(); };
+    });
+    load();
+    track.addEventListener('error', (e) => { const im = e.target; if (im && im.tagName === 'IMG') { const ph = document.createElement('span'); ph.className = 'ph'; im.replaceWith(ph); } }, true);
+    // arrows, drag, autoplay
+    const by = (d) => { const c = track.querySelector('.pcard'); track.scrollBy({ left: d * ((c ? c.offsetWidth : 340) + 18), behavior: A.reduce ? 'auto' : 'smooth' }); };
+    $('#pPrev').onclick = () => by(-1); $('#pNext').onclick = () => by(1);
+    let down = false, sx = 0, sl = 0, moved = false;
+    track.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; down = true; moved = false; sx = e.clientX; sl = track.scrollLeft; track.classList.add('drag'); });
+    addEventListener('pointerup', () => { down = false; track.classList.remove('drag'); });
+    track.addEventListener('pointermove', (e) => { if (!down) return; const dx = e.clientX - sx; if (Math.abs(dx) > 4) moved = true; track.scrollLeft = sl - dx; });
+    track.addEventListener('click', (e) => { if (moved) { e.preventDefault(); moved = false; } }, true);
+    let hover = false, inV = false;
+    track.addEventListener('mouseenter', () => (hover = true)); track.addEventListener('mouseleave', () => (hover = false));
+    vis(track, (v) => (inV = v));
+    if (!A.reduce) setInterval(() => {
+      if (!inV || hover || document.hidden || down) return;
+      if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 8) track.scrollTo({ left: 0, behavior: 'smooth' }); else by(1);
+    }, 5200);
+  });
+
+  /* ---------- 05 the wallet maker ---------- */
+  safe('maker', () => {
+    const bytes = $('#bytes'), addrV = $('#addrV'), addrK = $('#addrK');
+    const hex = () => ((Math.random() * 256) | 0).toString(16).padStart(2, '0');
+    bytes.innerHTML = Array.from({ length: 64 }, () => '<span>' + hex() + '</span>').join('');
+    const cells = $$('span', bytes);
+    let idle = true;
+    setInterval(() => { if (!idle || document.hidden || A.reduce) return; for (let k = 0; k < 6; k++) cells[(Math.random() * 64) | 0].textContent = hex(); }, 120);
+    const cp = $('#cpBtn'), ex = $('#exBtn'), op = $('#opBtn'), sec = $('#secret'), secV = $('#secV'), note = $('#mkNote'), mk = $('#mkBtn');
+    let cur = null;
+    const show = (w, fresh) => {
+      cur = w;
+      const sk = A.b58.dec(w.sec);
+      cells.forEach((c, i) => { c.textContent = sk[i].toString(16).padStart(2, '0'); c.classList.toggle('hot', i < 32); });
+      addrV.classList.remove('wait');
+      if (fresh) A.decrypt(addrV, w.pub, 1100); else addrV.textContent = w.pub;
+      addrK.textContent = w.name + ' · saved in this browser';
+      [cp, ex, op].forEach((b) => (b.hidden = false));
+      mk.querySelector('.lab').textContent = 'Make another'; mk.querySelector('.lab').dataset.t = 'Make another';
+      sec.hidden = true; secV.classList.remove('no');
+      const n = A.wallets.list().length;
+      note.textContent = n + (n === 1 ? ' private wallet' : ' private wallets') + ' in this browser.';
+    };
+    const ws = A.wallets.list(); if (ws.length) show(ws[ws.length - 1], false);
+    mk.addEventListener('click', () => {
+      if (typeof nacl === 'undefined') { A.toast('The key library did not load', 'err'); return; }
+      idle = false; mk.disabled = true;
+      cells.forEach((c) => c.classList.remove('hot'));
+      addrV.classList.add('wait'); addrV.textContent = 'Drawing 32 random bytes…';
+      const t0 = performance.now();
+      const spin = (now) => {
+        const p = (now - t0) / 900;
+        cells.forEach((c, i) => { if (Math.random() < 0.5) c.textContent = hex(); c.classList.toggle('hot', ((i + ((now / 40) | 0)) % 9) === 0); });
+        if (p < 1 && !A.reduce) requestAnimationFrame(spin);
+        else {
+          const w = A.wallets.create();
+          show(w, true); mk.disabled = false; idle = true;
+          A.say('Private wallet created: ' + w.pub);
+        }
+      };
+      requestAnimationFrame(spin);
+    });
+    cp.onclick = () => cur && A.copy(cur.pub, 'Address copied');
+    ex.onclick = () => { if (!cur) return; sec.hidden = false; secV.textContent = cur.sec; secV.classList.remove('no'); };
+    secV.onclick = () => { secV.classList.toggle('no'); if (secV.classList.contains('no')) A.copy(cur.sec, 'Key copied — keep it secret'); };
+  });
+
+  /* ---------- 06 redaction ---------- */
+  safe('see', () => { const g = $('#seeGrid'); vis(g, (v) => { if (v) g.classList.add('go'); }, { threshold: 0.3 }); });
+
+  /* ---------- 08 token ---------- */
+  safe('token', () => {
+    if (!A.CONFIG.ca) return;
+    $('#tokH').innerHTML = '$ANON is <em>live.</em>';
+    $('#tokP').textContent = 'This is the only official address. It is also in the pinned post on X.';
+    const box = $('#tokCa'); box.hidden = false;
+    box.innerHTML = '<code>' + A.esc(A.CONFIG.ca) + '</code><button type="button" class="btn sm" id="caCopy">Copy</button>' + (A.CONFIG.x ? '<a class="btn sm" href="' + A.esc(A.CONFIG.x) + '" target="_blank" rel="noopener">X →</a>' : '');
+    $('#caCopy').onclick = () => A.copy(A.CONFIG.ca, 'Address copied');
+  });
+
+  /* ---------- closing symbol turns with the scroll ---------- */
+  safe('close', () => {
+    const big = $('#bigSym svg'), sec = $('#end');
+    if (!big || A.reduce) return;
+    let raf = 0;
+    const up = () => { raf = 0; const r = sec.getBoundingClientRect(); const p = 1 - Math.min(1, Math.max(0, r.top / innerHeight)); big.style.transform = 'rotate(' + (p * 180 - 90).toFixed(1) + 'deg) scale(' + (0.86 + p * 0.14).toFixed(3) + ')'; };
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(up); }, { passive: true });
+    up();
+  });
+})();
