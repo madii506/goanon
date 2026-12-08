@@ -21,7 +21,7 @@
   let heroOn = false;
   const startHero = () => { if (heroOn) return; heroOn = true; hero.classList.add('go'); };
 
-  /* ---------- intro: the chain is watching, then the glass comes down ---------- */
+  /* ---------- intro: your address, then the glass comes down ---------- */
   safe('intro', () => {
     const box = $('#intro'), root = document.documentElement;
     const release = () => { root.classList.remove('loading'); try { sessionStorage.setItem('anon:seen', '1'); } catch (e) {} };
@@ -34,48 +34,11 @@
     const small = innerWidth < 720;
     const addr = A.b58.enc(crypto.getRandomValues(new Uint8Array(32)));
     const AL = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-    const eyes = [];
-    const N = small ? 15 : 34;
-    for (let k = 0; eyes.length < N && k < 4000; k++) {
-      const s = (small ? 34 + Math.random() * 26 : 34 + Math.random() * 62) * dpr;
-      const x = s * 0.6 + Math.random() * (W - s * 1.2), y = s * 0.5 + Math.random() * (H - s);
-      if (Math.abs(x - W / 2) < W * (small ? 0.46 : 0.26) + s / 2 && Math.abs(y - H / 2) < H * 0.09 + s * 0.3) continue;
-      if (eyes.some((e) => Math.hypot(e.x - x, (e.y - y) * 1.7) < (e.s + s) * 0.72)) continue;
-      eyes.push({ x, y, s, at: 0.25 + Math.random() * 1.9, bl: 1.1 + Math.random() * 2.8, ph: Math.random() * 9, tw: Math.random() * 6.28 });
-    }
-    let tx = W / 2, ty = H / 2, moved = false;
-    const mv = (x, y) => { tx = x * dpr; ty = y * dpr; moved = true; };
-    addEventListener('mousemove', (e) => mv(e.clientX, e.clientY), { passive: true });
-    addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) mv(t.clientX, t.clientY); }, { passive: true });
-    const T = { addr: 0.8, sweep: 3.0, voidIn: 3.62, shrink: 4.1, end: 4.95 };
+    const T = { addr: 0.35, sweep: 2.05, voidIn: 2.67, shrink: 3.15, end: 4.0 };
     const ease = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.pow(1 - p, 3));
     const io = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
     let t0 = performance.now(), over = false;
     const lens = () => { const el = $('#lens'); if (!el) return { x: W / 2, y: H / 2, r: Math.min(W, H) * 0.3 }; const r = el.getBoundingClientRect(); return { x: (r.left + r.width / 2) * dpr, y: (r.top + r.height / 2) * dpr, r: Math.min(r.width, r.height) * 0.4 * dpr }; };
-    const eye = (e, t, shut) => {
-      let o = ease((t - e.at) / 0.4);
-      const b = (t + e.ph) % e.bl; if (b < 0.17 && t > e.at + 0.4) o *= Math.abs(b / 0.085 - 1);
-      o *= 1 - shut;
-      if (o < 0.03) return;
-      const w = e.s, h = e.s * 0.34 * o;
-      g.save();
-      g.beginPath(); g.moveTo(e.x - w / 2, e.y); g.quadraticCurveTo(e.x, e.y - h * 1.7, e.x + w / 2, e.y); g.quadraticCurveTo(e.x, e.y + h * 1.7, e.x - w / 2, e.y); g.closePath();
-      const sc = g.createRadialGradient(e.x, e.y, 0, e.x, e.y, w * 0.55); sc.addColorStop(0, '#e6e0ea'); sc.addColorStop(0.7, '#b3abbd'); sc.addColorStop(1, '#5d566a');
-      g.fillStyle = sc; g.fill(); g.clip();
-      const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / (W * 0.35));
-      if (t > (e.sac || 0)) { e.sac = t + 0.6 + Math.random() * 2.2; e.sx = (Math.random() - 0.5) * w * 0.08; e.sy = (Math.random() - 0.5) * w * 0.03; }
-      const ix = e.x + (dx / d) * w * 0.21 * k + (e.sx || 0), iy = e.y + (dy / d) * w * 0.1 * k + (e.sy || 0);
-      const ir = w * 0.21;
-      const irg = g.createRadialGradient(ix, iy, ir * 0.2, ix, iy, ir); irg.addColorStop(0, '#120a26'); irg.addColorStop(0.62, '#4a36b6'); irg.addColorStop(0.86, '#2a1d6b'); irg.addColorStop(1, '#07050e');
-      g.fillStyle = irg; g.beginPath(); g.arc(ix, iy, ir, 0, 6.2832); g.fill();
-      g.fillStyle = '#010102'; g.beginPath(); g.arc(ix, iy, ir * (0.56 + 0.1 * Math.sin(t * 1.7 + e.tw)), 0, 6.2832); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(ix - ir * 0.34, iy - ir * 0.36, ir * 0.12, 0, 6.2832); g.fill();
-      const sh = g.createLinearGradient(0, e.y - h * 1.6, 0, e.y + h * 1.6);
-      sh.addColorStop(0, 'rgba(2,1,4,.92)'); sh.addColorStop(0.42, 'rgba(2,1,4,0)'); sh.addColorStop(0.78, 'rgba(2,1,4,0)'); sh.addColorStop(1, 'rgba(2,1,4,.55)');
-      g.fillStyle = sh; g.fillRect(e.x - w / 2, e.y - h * 1.7, w, h * 3.4);
-      g.lineWidth = Math.max(1, w * 0.03); g.strokeStyle = 'rgba(0,0,0,.65)'; g.beginPath(); g.moveTo(e.x - w / 2, e.y); g.quadraticCurveTo(e.x, e.y - h * 1.7, e.x + w / 2, e.y); g.quadraticCurveTo(e.x, e.y + h * 1.7, e.x - w / 2, e.y); g.stroke();
-      g.restore();
-    };
     const finish = () => {
       if (over) return; over = true;
       startHero(); release();
@@ -96,9 +59,6 @@
       if (sk <= 0) {
         g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
         const edge = sw * W;
-        g.globalAlpha = 0.9 + Math.random() * 0.1;
-        for (const e of eyes) eye(e, t, edge > e.x - e.s / 2 ? Math.min(1, (edge - (e.x - e.s / 2)) / (e.s * 0.5)) : 0);
-        g.globalAlpha = 1;
         const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.hypot(W, H) * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.72)');
         g.fillStyle = vg; g.fillRect(0, 0, W, H);
         g.fillStyle = 'rgba(255,255,255,.035)'; for (let q = 0; q < 140; q++) g.fillRect(Math.random() * W, Math.random() * H, dpr, dpr);
@@ -110,7 +70,7 @@
           const cw = g.measureText('M').width, x0 = W / 2 - (addr.length * cw) / 2;
           for (let i = 0; i < n; i++) {
             const x = x0 + i * cw;
-            const glitch = t > 1.9 && Math.random() < 0.025;
+            const glitch = t > 1.2 && Math.random() < 0.03;
             const ch = glitch ? AL[(Math.random() * AL.length) | 0] : addr[i];
             g.fillStyle = glitch ? '#ff8ea4' : 'rgba(205,195,250,' + (0.55 + 0.45 * Math.min(1, (t - T.addr - i * 0.022) / 0.3)) + ')';
             g.fillText(ch, x, H / 2);
